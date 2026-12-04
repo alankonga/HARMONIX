@@ -130,8 +130,8 @@
             const img = document.createElement("img");
             img.src = item.image;
             img.alt = item.title || "Project photo";
-            img.width = 800;
-            img.height = 460;
+            img.width = 183;
+            img.height = 125;
             img.loading = "lazy";
             img.addEventListener("error", function () {
                 img.replaceWith(placeholder());
@@ -142,17 +142,17 @@
         }
 
         const info = make("div", "project-info");
-        info.appendChild(make("p", "project-type", item.type || "Project"));
-        info.appendChild(make("h3", "", item.title || "Untitled project"));
+        const heading = make("h3", "");
+        heading.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-pin"/></svg> ';
+        heading.appendChild(document.createTextNode(item.title || "Untitled project"));
+        info.appendChild(heading);
 
-        if (item.description) {
-            info.appendChild(make("p", "", item.description));
+        const subtitle = [item.size || item.type, item.location].filter(Boolean).join(" \u00B7 ");
+        if (subtitle) {
+            info.appendChild(make("p", "", subtitle));
         }
-
-        const meta = [item.location, item.size, formatMonth(item.date)]
-            .filter(Boolean).join(" \u00B7 ");
-        if (meta) {
-            info.appendChild(make("p", "project-meta", meta));
+        if (item.description) {
+            info.appendChild(make("p", "project-desc", item.description));
         }
 
         card.appendChild(info);
@@ -165,7 +165,7 @@
             return;   // keep the sample cards in index.html
         }
 
-        const LIMIT = 6;
+        const LIMIT = 3;
         let showAll = false;
 
         const sorted = projects.slice().sort(function (a, b) {
@@ -195,6 +195,16 @@
                 });
                 more.appendChild(button);
             }
+        }
+
+        // The "View All Projects" link in the header opens the full list.
+        const viewAll = document.querySelector(".pj-head a");
+        if (viewAll) {
+            viewAll.addEventListener("click", function (event) {
+                event.preventDefault();
+                showAll = true;
+                draw();
+            });
         }
 
         draw();

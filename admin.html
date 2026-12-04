@@ -121,6 +121,29 @@
 
         .admin-steps li { margin-bottom: 6px; }
 
+        .admin-form input[type="password"],
+        .admin-form input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            background: var(--white);
+            font: inherit;
+        }
+
+        .field-note { margin: 0; font-size: 13px; color: var(--text-soft); }
+
+        details.gh-settings {
+            margin: 14px 0;
+            padding: 12px 16px;
+            background: var(--light-bg);
+            border-radius: 10px;
+        }
+
+        details.gh-settings summary { cursor: pointer; font-weight: bold; }
+        details.gh-settings ol { margin: 12px 0; padding-left: 20px; }
+        details.gh-settings li { margin-bottom: 4px; }
+
         @media (max-width: 600px) {
             .admin-form .row { grid-template-columns: 1fr; }
         }
@@ -140,15 +163,16 @@
         <div class="admin-card">
             <h2>How this works</h2>
             <p>
-                Add your projects, equipment, prices and packages below. This
-                page does not change the live website by itself. It builds a new
-                <strong>data.js</strong> file for you to paste into GitHub.
+                Add your projects, equipment, prices and packages below, choose
+                photos from your phone or computer, and press
+                <strong>Publish to website</strong>. Your changes go live in
+                about a minute.
             </p>
             <ol class="admin-steps">
-                <li>Fill in the forms below. Your work is kept as a draft in this browser.</li>
-                <li>Scroll to the bottom and press <strong>Copy data.js</strong>.</li>
-                <li>On GitHub, open <strong>data.js</strong>, click the pencil, select all, paste, and <strong>Commit changes</strong>.</li>
-                <li>For project photos, first upload them to GitHub (for example into <strong>images/projects/</strong>), then type the path in the form, such as <em>images/projects/clinic.jpg</em>.</li>
+                <li>Once only: open <strong>Publish to the website</strong> near the bottom and connect to GitHub.</li>
+                <li>Fill in a form. For a photo, press <strong>Choose file</strong>; it is resized and uploaded for you.</li>
+                <li>Press <strong>Add project</strong> or <strong>Add equipment</strong>.</li>
+                <li>Press <strong>Publish to website</strong>.</li>
             </ol>
         </div>
 
@@ -195,8 +219,11 @@
                 </div>
 
                 <div class="field">
-                    <label for="p-image">Photo path (optional)</label>
-                    <input type="text" id="p-image" maxlength="120" placeholder="images/projects/clinic.jpg">
+                    <label for="p-file">Photo (optional)</label>
+                    <input type="file" id="p-file" accept="image/*">
+                    <p class="field-note" id="p-file-status">Or type a path below if the photo is already on the website.</p>
+                    <input type="text" id="p-image" maxlength="120" placeholder="images/projects/clinic.jpg"
+                           aria-label="Photo path">
                 </div>
 
                 <div class="field">
@@ -256,8 +283,11 @@
                 </div>
 
                 <div class="field">
-                    <label for="e-image">Photo path (optional)</label>
-                    <input type="text" id="e-image" maxlength="120" placeholder="images/prod-deye.png">
+                    <label for="e-file">Photo (optional)</label>
+                    <input type="file" id="e-file" accept="image/*">
+                    <p class="field-note" id="e-file-status">Product photos work best on a plain white or transparent background.</p>
+                    <input type="text" id="e-image" maxlength="120" placeholder="images/products/deye.png"
+                           aria-label="Photo path">
                 </div>
 
                 <div class="field">
@@ -352,12 +382,61 @@
             <ul class="admin-list" id="package-list"></ul>
         </div>
 
-        <!-- Export -->
+        <!-- Publish -->
+        <div class="admin-card" id="publish-card">
+            <h2>Publish to the website</h2>
+            <p>Sends your changes straight to the live website. No copying and pasting.</p>
+
+            <details class="gh-settings" id="gh-settings">
+                <summary>Connection to GitHub (set up once)</summary>
+
+                <ol>
+                    <li>On GitHub, open <strong>Settings &rarr; Developer settings &rarr; Personal access tokens &rarr; Fine-grained tokens &rarr; Generate new token</strong>.</li>
+                    <li>Under <strong>Repository access</strong> choose <strong>Only select repositories</strong> and pick your website repository.</li>
+                    <li>Under <strong>Permissions &rarr; Repository permissions</strong> set <strong>Contents</strong> to <strong>Read and write</strong>.</li>
+                    <li>Generate the token, copy it, and paste it below. It is kept only in this browser. Do not use this on a shared computer.</li>
+                </ol>
+
+                <div class="admin-form">
+                    <div class="row">
+                        <div class="field">
+                            <label for="gh-owner">GitHub username</label>
+                            <input type="text" id="gh-owner" autocomplete="off" placeholder="e.g. alankonga">
+                        </div>
+                        <div class="field">
+                            <label for="gh-repo">Repository name</label>
+                            <input type="text" id="gh-repo" autocomplete="off" placeholder="e.g. harmonix-energy">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="field">
+                            <label for="gh-branch">Branch</label>
+                            <input type="text" id="gh-branch" autocomplete="off" value="main">
+                        </div>
+                        <div class="field">
+                            <label for="gh-token">Access token</label>
+                            <input type="password" id="gh-token" autocomplete="off" placeholder="github_pat_...">
+                        </div>
+                    </div>
+                    <div class="admin-buttons">
+                        <button type="button" class="button" id="gh-save">Save and test connection</button>
+                        <button type="button" class="button button-outline" id="gh-forget">Forget connection</button>
+                    </div>
+                </div>
+            </details>
+
+            <div class="admin-buttons">
+                <button type="button" class="button" id="publish-button">Publish to website</button>
+            </div>
+            <p class="admin-status" id="publish-status" role="status" aria-live="polite"></p>
+        </div>
+
+        <!-- Export (backup) -->
         <div class="admin-card">
-            <h2>Your new data.js</h2>
+            <h2>Backup copy of data.js</h2>
             <p>
-                Copy this, then paste it over the contents of <strong>data.js</strong>
-                on GitHub and commit.
+                Not needed if publishing works. Use it to keep a backup, or to paste
+                into <strong>data.js</strong> on GitHub by hand.
             </p>
 
             <textarea id="export-box" readonly aria-label="Generated data.js"></textarea>

@@ -76,20 +76,5 @@ const SITE_DATA = {
       "image": "images/prod-cables.png"
     }
   ],
-  "packages": [
-    {
-      "id": "package-home-sample",
-      "name": "Home package (sample)",
-      "description": "Sample package. Edit or replace it in admin.html.",
-      "panelId": "jinko-550w-panel",
-      "panelQty": 8,
-      "inverterId": "deye-5kw-hybrid-inverter",
-      "inverterQty": 1,
-      "batteryId": "huawei-10kwh-battery",
-      "batteryQty": 1,
-      "controllerId": "",
-      "controllerQty": 0,
-      "price": null
-    }
-  ]
+  "packages": []
 };

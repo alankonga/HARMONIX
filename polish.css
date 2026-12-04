@@ -1,0 +1,78 @@
+/* ==========================================================
+   polish.css: visual refinements, loaded after theme.css.
+   Delete the <link> to this file to go back to the old look.
+   ========================================================== */
+
+/* Clear keyboard focus everywhere */
+a:focus-visible, button:focus-visible, input:focus-visible,
+select:focus-visible, textarea:focus-visible, summary:focus-visible {
+    outline: 3px solid var(--yellow);
+    outline-offset: 2px;
+}
+
+/* ---- Phones: keep the top bar to one tidy line ---- */
+@media (max-width: 600px) {
+    .topbar { flex-wrap: nowrap; justify-content: space-between; }
+    .topbar .tb-info { display: flex; gap: 14px; flex-wrap: nowrap; min-width: 0; }
+    .topbar .mail, .topbar .hours, .topbar .sep, .topbar .soc { display: none; }
+}
+
+/* ---- Homepage: project cards that come from admin ---- */
+.project-info h3 { white-space: normal; line-height: 1.3; }
+.project-info .project-desc {
+    margin-left: 0;
+    margin-top: 4px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.project-placeholder {
+    height: 124px;
+    display: grid;
+    place-items: center;
+    font-size: 34px;
+    background: #EAF2FA;
+}
+.projects-more { text-align: center; padding: 12px 0 6px; }
+.projects-more .button-outline { color: #fff; border-color: rgba(255,255,255,.6); }
+
+/* ---- Solutions page: banner at the top ---- */
+.page-banner {
+    background:
+        linear-gradient(90deg, rgba(11,37,69,.96) 0%, rgba(11,37,69,.78) 55%, rgba(11,37,69,.45) 100%),
+        url("images/solar-installation.jpg") center 35% / cover;
+    color: #fff;
+    padding: 64px var(--pad, 5%);
+}
+.page-banner > div { max-width: 1160px; margin: 0 auto; }
+.page-banner h1 {
+    margin: 0 0 12px;
+    max-width: 640px;
+    font-size: clamp(28px, 4.4vw, 44px);
+    line-height: 1.15;
+    font-weight: 800;
+}
+.page-banner p { margin: 0 0 24px; max-width: 520px; font-size: 17px; opacity: .92; }
+.page-banner-links { display: flex; flex-wrap: wrap; gap: 12px; }
+
+/* ---- Solutions page: service cards ---- */
+.service-card { border-top: 4px solid var(--green); }
+.service-icon {
+    width: 56px;
+    height: 56px;
+    margin-bottom: 14px;
+    display: grid;
+    place-items: center;
+    font-size: 28px;
+    background: #E8F5EC;
+    border-radius: 14px;
+}
+
+/* ---- Packages: look right with one, two or many ---- */
+.package-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 340px));
+    justify-content: center;
+    gap: 20px;
+}

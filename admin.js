@@ -1,7 +1,7 @@
 /* ==========================================================
-   Admin helper: edit projects, equipment and packages, then copy
-   the generated data.js into GitHub. Nothing here changes the live
-   site by itself.
+   Admin helper: edit projects, equipment and packages, upload photos,
+   and publish straight to the website (through the GitHub API).
+   A backup copy of data.js can still be copied or downloaded.
    ========================================================== */
 
 (function () {
@@ -45,6 +45,8 @@
     }
 
     const published = (typeof SITE_DATA !== "undefined") ? SITE_DATA : {};
+    // What "Discard draft" returns to. Updated after each successful publish.
+    let baseline = clone(published);
     let state = normalise(clone(published));
 
     try {
@@ -521,7 +523,7 @@
             } catch (error) {
                 // ignore
             }
-            state = normalise(clone(published));
+            state = normalise(clone(baseline));
             ["project", "product", "package"].forEach(stopEditing);
             render();
             say("Draft discarded.");
@@ -534,6 +536,262 @@
         renderExport();
     }
 
+    /* ---------- publish straight to the website (GitHub) ---------- */
+
+    const GH_KEY = "harmonix-admin-github";
+    const gh = { owner: "", repo: "", branch: "main", token: "" };
+
+    try {
+        Object.assign(gh, JSON.parse(window.localStorage.getItem(GH_KEY) || "{}"));
+    } catch (error) {
+        // no saved connection
+    }
+
+    // On GitHub Pages the username and repository can be read from the address.
+    (function guessFromAddress() {
+        const match = window.location.hostname.match(/^([^.]+)\.github\.io$/i);
+        if (!match) {
+            return;
+        }
+        const first = window.location.pathname.split("/")[1] || "";
+        gh.owner = gh.owner || match[1];
+        if (!gh.repo && first && !/\.html?$/i.test(first)) {
+            gh.repo = first;
+        }
+    })();
+
+    function fillConnection() {
+        $("#gh-owner").value = gh.owner;
+        $("#gh-repo").value = gh.repo;
+        $("#gh-branch").value = gh.branch || "main";
+        $("#gh-token").value = gh.token;
+    }
+
+    function readConnection() {
+        gh.owner = $("#gh-owner").value.trim();
+        gh.repo = $("#gh-repo").value.trim();
+        gh.branch = $("#gh-branch").value.trim() || "main";
+        gh.token = $("#gh-token").value.trim();
+    }
+
+    function saveConnection() {
+        try {
+            window.localStorage.setItem(GH_KEY, JSON.stringify(gh));
+        } catch (error) {
+            // ignore
+        }
+    }
+
+    function connected() {
+        return Boolean(gh.owner && gh.repo && gh.token);
+    }
+
+    function publishSay(message) {
+        $("#publish-status").textContent = message;
+    }
+
+    function friendlyError(status) {
+        if (status === 401) {
+            return "GitHub did not accept the token. It may be wrong or expired. Make a new one and save the connection again.";
+        }
+        if (status === 403) {
+            return "The token does not have permission. It needs Contents: Read and write on this repository.";
+        }
+        if (status === 404) {
+            return "GitHub could not find that username, repository or branch. Check the spelling in the connection settings.";
+        }
+        if (status === 409 || status === 422) {
+            return "The website changed while you were working. Press Publish again.";
+        }
+        return "GitHub returned an error (" + status + "). Try again in a moment.";
+    }
+
+    async function api(method, path, body) {
+        const url = "https://api.github.com/repos/" + encodeURIComponent(gh.owner) + "/" +
+            encodeURIComponent(gh.repo) + "/contents/" +
+            path.split("/").map(encodeURIComponent).join("/") +
+            (method === "GET" ? "?ref=" + encodeURIComponent(gh.branch) : "");
+
+        let response;
+        try {
+            response = await fetch(url, {
+                method: method,
+                headers: {
+                    "Authorization": "Bearer " + gh.token,
+                    "Accept": "application/vnd.github+json",
+                    "Content-Type": "application/json"
+                },
+                body: body ? JSON.stringify(body) : undefined
+            });
+        } catch (error) {
+            throw new Error("Could not reach GitHub. Check your internet connection.");
+        }
+        if (response.status === 404 && method === "GET") {
+            return null;                      // file does not exist yet
+        }
+        if (!response.ok) {
+            throw new Error(friendlyError(response.status));
+        }
+        return response.json();
+    }
+
+    function textToBase64(text) {
+        const bytes = new TextEncoder().encode(text);
+        let binary = "";
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+            binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return btoa(binary);
+    }
+
+    async function putFile(path, base64, message) {
+        const existing = await api("GET", path);
+        const body = { message: message, content: base64, branch: gh.branch };
+        if (existing && existing.sha) {
+            body.sha = existing.sha;
+        }
+        return api("PUT", path, body);
+    }
+
+    async function testConnection() {
+        const result = await api("GET", "data.js");
+        if (!result) {
+            throw new Error("Connected, but data.js was not found on branch \"" + gh.branch + "\". Check the repository and branch.");
+        }
+    }
+
+    $("#gh-save").addEventListener("click", async function () {
+        readConnection();
+        if (!connected()) {
+            publishSay("Please fill in the username, repository and token.");
+            return;
+        }
+        publishSay("Testing the connection...");
+        try {
+            await testConnection();
+            saveConnection();
+            publishSay("Connected. You can now publish and upload photos.");
+        } catch (error) {
+            publishSay(error.message);
+        }
+    });
+
+    $("#gh-forget").addEventListener("click", function () {
+        try {
+            window.localStorage.removeItem(GH_KEY);
+        } catch (error) {
+            // ignore
+        }
+        gh.token = "";
+        fillConnection();
+        publishSay("Connection forgotten on this device.");
+    });
+
+    $("#publish-button").addEventListener("click", async function () {
+        readConnection();
+        if (!connected()) {
+            $("#gh-settings").open = true;
+            publishSay("Set up the GitHub connection first (once).");
+            return;
+        }
+        const button = this;
+        button.disabled = true;
+        publishSay("Publishing...");
+        try {
+            await putFile("data.js", textToBase64(buildFile()), "Update site data from admin");
+            saveConnection();
+            baseline = clone(state);
+            publishSay("Published. The website will show the changes in about a minute (refresh with Ctrl+F5 if you do not see them).");
+        } catch (error) {
+            publishSay(error.message);
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    /* ---------- photo upload ---------- */
+
+    function resizeImage(file, maxSide, asPng) {
+        return new Promise(function (resolve, reject) {
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = function () {
+                const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+                const width = Math.max(1, Math.round(img.width * scale));
+                const height = Math.max(1, Math.round(img.height * scale));
+                const canvas = document.createElement("canvas");
+                canvas.width = width;
+                canvas.height = height;
+                const context = canvas.getContext("2d");
+                if (!asPng) {
+                    context.fillStyle = "#ffffff";
+                    context.fillRect(0, 0, width, height);
+                }
+                context.drawImage(img, 0, 0, width, height);
+                URL.revokeObjectURL(url);
+                canvas.toBlob(function (blob) {
+                    blob ? resolve(blob) : reject(new Error("Could not process that photo."));
+                }, asPng ? "image/png" : "image/jpeg", 0.82);
+            };
+            img.onerror = function () {
+                URL.revokeObjectURL(url);
+                reject(new Error("That file could not be read as a photo."));
+            };
+            img.src = url;
+        });
+    }
+
+    function blobToBase64(blob) {
+        return new Promise(function (resolve, reject) {
+            const reader = new FileReader();
+            reader.onload = function () { resolve(String(reader.result).split(",")[1]); };
+            reader.onerror = function () { reject(new Error("Could not read the photo.")); };
+            reader.readAsDataURL(blob);
+        });
+    }
+
+    function setupPhotoUpload(fileId, pathId, statusId, folder, maxSide, keepTransparency) {
+        const input = $("#" + fileId);
+        const target = $("#" + pathId);
+        const note = $("#" + statusId);
+
+        input.addEventListener("change", async function () {
+            const file = input.files && input.files[0];
+            if (!file) {
+                return;
+            }
+            readConnection();
+            if (!connected()) {
+                note.textContent = "Set up the GitHub connection first (Publish to the website, below), then choose the photo again.";
+                $("#gh-settings").open = true;
+                input.value = "";
+                return;
+            }
+
+            const asPng = keepTransparency && file.type !== "image/jpeg";
+            const base = file.name.replace(/\.[^.]+$/, "").toLowerCase()
+                .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30) || "photo";
+            const path = folder + "/" + base + "-" + Date.now().toString(36).slice(-4) + (asPng ? ".png" : ".jpg");
+
+            note.textContent = "Uploading photo...";
+            try {
+                const blob = await resizeImage(file, maxSide, asPng);
+                await putFile(path, await blobToBase64(blob), "Add photo " + path);
+                target.value = path;
+                note.textContent = "Photo uploaded (" + Math.round(blob.size / 1024) + " KB). It is saved as " + path + ".";
+            } catch (error) {
+                note.textContent = error.message;
+            } finally {
+                input.value = "";
+            }
+        });
+    }
+
+    setupPhotoUpload("p-file", "p-image", "p-file-status", "images/projects", 1600, false);
+    setupPhotoUpload("e-file", "e-image", "e-file-status", "images/products", 900, true);
+
+    fillConnection();
     updateRatingLabel();
     render();
 })();
