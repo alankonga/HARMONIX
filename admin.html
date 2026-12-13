@@ -147,21 +147,70 @@
         @media (max-width: 600px) {
             .admin-form .row { grid-template-columns: 1fr; }
         }
+
+        /* ---- Premium admin look ---- */
+        body.admin-page { background: #EEF3F8; padding-bottom: 96px; }
+        .admin-header { background: var(--navy); color: #fff; gap: 14px; }
+        .admin-header h2 { color: #fff; font-size: 17px; letter-spacing: 1.5px; margin: 0; }
+        .admin-header nav { margin-left: auto; }
+        .admin-header nav a { color: #fff; }
+        .conn-chip {
+            padding: 4px 12px; border-radius: 99px; font-size: 12.5px; font-weight: 600;
+            background: rgba(255,255,255,.14); color: #fff;
+        }
+        .conn-chip.ok { background: #1F9D4D; }
+        .admin-main { max-width: 860px; }
+        .admin-card { border: 0; border-radius: 18px; padding: 28px; box-shadow: 0 10px 30px rgba(10,31,61,.07); }
+        .admin-card h2 { font-size: 24px; }
+        .admin-card[hidden] { display: none; }
+        .admin-form input, .admin-form select, .admin-form textarea { border-radius: 10px; }
+        .admin-form input:focus, .admin-form select:focus, .admin-form textarea:focus {
+            outline: 3px solid rgba(242,183,5,.55); border-color: #F2B705;
+        }
+        .admin-tabs {
+            display: flex; gap: 8px; flex-wrap: wrap; position: sticky; top: 0; z-index: 20;
+            padding: 10px; background: rgba(238,243,248,.92); backdrop-filter: blur(10px); border-radius: 16px;
+        }
+        .admin-tabs button {
+            flex: 1 1 auto; padding: 12px 18px; border: 0; border-radius: 99px; cursor: pointer;
+            background: #fff; color: var(--navy); font: 600 14px Poppins, Arial, sans-serif;
+            box-shadow: 0 2px 8px rgba(10,31,61,.08);
+        }
+        .admin-tabs button.on { background: var(--navy); color: #fff; }
+        .publish-bar {
+            position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+            display: flex; align-items: center; justify-content: space-between; gap: 16px;
+            padding: 14px max(5%, 16px); background: #fff; box-shadow: 0 -8px 30px rgba(10,31,61,.14);
+        }
+        .pb-text { display: grid; gap: 2px; min-width: 0; }
+        .pb-text strong { color: var(--navy); }
+        .pb-text strong.dirty { color: #B45309; }
+        .pb-text span { font-size: 13px; color: var(--text-soft); }
+        .publish-bar .button { flex: none; padding: 14px 28px; background: var(--green); color: #fff; border: 0; cursor: pointer; }
+        .publish-bar .button:disabled { opacity: .6; cursor: wait; }
     </style>
 </head>
 <body class="admin-page">
 
-    <header>
+    <header class="admin-header">
         <h2>HARMONIX ADMIN</h2>
+        <span class="conn-chip" id="conn-chip">Not connected</span>
         <nav aria-label="Admin">
-            <a href="index.html">Back to the website</a>
+            <a href="index.html">View website</a>
         </nav>
     </header>
 
     <main class="admin-main">
 
+        <div class="admin-tabs" role="group" aria-label="Sections">
+            <button type="button" data-tab="projects" class="on">Projects</button>
+            <button type="button" data-tab="products">Equipment</button>
+            <button type="button" data-tab="packages">Packages</button>
+            <button type="button" data-tab="connect">Connect &amp; backup</button>
+        </div>
+
         <div class="admin-card">
-            <h2>How this works</h2>
+            <h2>Add it. Publish it. Done.</h2>
             <p>
                 Add your projects, equipment, prices and packages below, choose
                 photos from your phone or computer, and press
@@ -177,7 +226,7 @@
         </div>
 
         <!-- Projects -->
-        <div class="admin-card">
+        <div class="admin-card" data-tab="projects">
             <h2>Projects</h2>
             <p>Add each project when you finish it.</p>
 
@@ -239,7 +288,7 @@
         </div>
 
         <!-- Equipment -->
-        <div class="admin-card">
+        <div class="admin-card" data-tab="products">
             <h2>Equipment and prices</h2>
             <p>Solar panels, inverters, batteries and charge controllers.</p>
 
@@ -283,6 +332,12 @@
                 </div>
 
                 <div class="field">
+                    <label for="e-specs">Full specifications (optional)</label>
+                    <textarea id="e-specs" rows="4" maxlength="600"
+                              placeholder="One per line, for example:&#10;Efficiency: 21.3%&#10;Dimensions: 2279 x 1134 x 30 mm&#10;Warranty: 12 years product"></textarea>
+                </div>
+
+                <div class="field">
                     <label for="e-file">Photo (optional)</label>
                     <input type="file" id="e-file" accept="image/*">
                     <p class="field-note" id="e-file-status">Product photos work best on a plain white or transparent background.</p>
@@ -303,7 +358,7 @@
         </div>
 
         <!-- Packages -->
-        <div class="admin-card">
+        <div class="admin-card" data-tab="packages">
             <h2>Packages</h2>
             <p>
                 Build a package from your equipment. Add the equipment first, then
@@ -383,12 +438,12 @@
         </div>
 
         <!-- Publish -->
-        <div class="admin-card" id="publish-card">
-            <h2>Publish to the website</h2>
-            <p>Sends your changes straight to the live website. No copying and pasting.</p>
+        <div class="admin-card" id="publish-card" data-tab="connect">
+            <h2>Connect your website (once)</h2>
+            <p>This lets the admin send changes and photos straight to your live website. You only do this one time on each device.</p>
 
-            <details class="gh-settings" id="gh-settings">
-                <summary>Connection to GitHub (set up once)</summary>
+            <details class="gh-settings" id="gh-settings" open>
+                <summary>GitHub connection</summary>
 
                 <ol>
                     <li>On GitHub, open <strong>Settings &rarr; Developer settings &rarr; Personal access tokens &rarr; Fine-grained tokens &rarr; Generate new token</strong>.</li>
@@ -425,14 +480,10 @@
                 </div>
             </details>
 
-            <div class="admin-buttons">
-                <button type="button" class="button" id="publish-button">Publish to website</button>
-            </div>
-            <p class="admin-status" id="publish-status" role="status" aria-live="polite"></p>
         </div>
 
         <!-- Export (backup) -->
-        <div class="admin-card">
+        <div class="admin-card" data-tab="connect">
             <h2>Backup copy of data.js</h2>
             <p>
                 Not needed if publishing works. Use it to keep a backup, or to paste
@@ -451,6 +502,14 @@
         </div>
 
     </main>
+
+    <div class="publish-bar" id="publish-bar">
+        <div class="pb-text">
+            <strong id="publish-state">Everything is published</strong>
+            <span id="publish-status" role="status" aria-live="polite"></span>
+        </div>
+        <button type="button" class="button" id="publish-button">Publish to website</button>
+    </div>
 
     <script src="data.js"></script>
     <script src="admin.js"></script>

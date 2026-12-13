@@ -58,6 +58,18 @@
         // Storage can be unavailable; the page still works without a draft.
     }
 
+    // Unpublished-changes tracking: compare the draft with what was last published.
+    const PUB_KEY = STORAGE_KEY + "-published";
+    let publishedJSON = "";
+    try {
+        publishedJSON = window.localStorage.getItem(PUB_KEY) || "";
+    } catch (error) {
+        // ignore
+    }
+    if (!publishedJSON) {
+        publishedJSON = JSON.stringify(normalise(clone(published)));
+    }
+
     // Which item (if any) is being edited: { kind, index }
     let editing = { kind: "", index: -1 };
 
@@ -226,7 +238,8 @@
             rating: rating,
             details: $("#e-details").value.trim(),
             price: numberOrNull($("#e-price").value),
-            image: $("#e-image").value.trim()
+            image: $("#e-image").value.trim(),
+            specs: $("#e-specs").value.trim()
         };
 
         if (index >= 0) {
@@ -250,6 +263,7 @@
         updateRatingLabel();
         $("#e-rating").value = (item.rating === null || item.rating === undefined) ? "" : item.rating;
         $("#e-image").value = item.image || "";
+        $("#e-specs").value = item.specs || "";
         $("#e-name").value = item.name || "";
         $("#e-brand").value = item.brand || "";
         $("#e-details").value = item.details || "";
@@ -530,10 +544,18 @@
         }
     });
 
+    function updatePublishBar() {
+        const dirty = JSON.stringify(state) !== publishedJSON;
+        const label = $("#publish-state");
+        label.textContent = dirty ? "You have unpublished changes" : "Everything is published";
+        label.className = dirty ? "dirty" : "";
+    }
+
     function render() {
         renderSelects();
         renderLists();
         renderExport();
+        updatePublishBar();
     }
 
     /* ---------- publish straight to the website (GitHub) ---------- */
@@ -588,6 +610,12 @@
 
     function publishSay(message) {
         $("#publish-status").textContent = message;
+    }
+
+    function updateChip(isConnected) {
+        const chip = $("#conn-chip");
+        chip.textContent = isConnected ? "Connected" : "Not connected";
+        chip.className = "conn-chip" + (isConnected ? " ok" : "");
     }
 
     function friendlyError(status) {
@@ -671,6 +699,8 @@
         try {
             await testConnection();
             saveConnection();
+            updateChip(true);
+            $("#gh-settings").open = false;
             publishSay("Connected. You can now publish and upload photos.");
         } catch (error) {
             publishSay(error.message);
@@ -685,6 +715,7 @@
         }
         gh.token = "";
         fillConnection();
+        updateChip(false);
         publishSay("Connection forgotten on this device.");
     });
 
@@ -702,7 +733,14 @@
             await putFile("data.js", textToBase64(buildFile()), "Update site data from admin");
             saveConnection();
             baseline = clone(state);
-            publishSay("Published. The website will show the changes in about a minute (refresh with Ctrl+F5 if you do not see them).");
+            publishedJSON = JSON.stringify(state);
+            try {
+                window.localStorage.setItem(PUB_KEY, publishedJSON);
+            } catch (error) {
+                // ignore
+            }
+            updatePublishBar();
+            publishSay("Published. The website shows the changes in about a minute (press Ctrl+F5 if you do not see them).");
         } catch (error) {
             publishSay(error.message);
         } finally {
@@ -791,7 +829,28 @@
     setupPhotoUpload("p-file", "p-image", "p-file-status", "images/projects", 1600, false);
     setupPhotoUpload("e-file", "e-image", "e-file-status", "images/products", 900, true);
 
+    /* ---------- tabs ---------- */
+
+    function showTab(name) {
+        document.querySelectorAll(".admin-tabs button").forEach(function (button) {
+            button.classList.toggle("on", button.getAttribute("data-tab") === name);
+        });
+        document.querySelectorAll("[data-tab].admin-card").forEach(function (card) {
+            card.hidden = card.getAttribute("data-tab") !== name;
+        });
+    }
+
+    document.querySelector(".admin-tabs").addEventListener("click", function (event) {
+        const button = event.target.closest("button[data-tab]");
+        if (button) {
+            showTab(button.getAttribute("data-tab"));
+        }
+    });
+
     fillConnection();
+    updateChip(connected());
+    $("#gh-settings").open = !connected();
     updateRatingLabel();
     render();
+    showTab(connected() ? "projects" : "connect");
 })();

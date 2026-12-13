@@ -2,14 +2,13 @@
 (function () {
     "use strict";
     var HERO_SLIDES = [
-        { img: "images/hero-house.jpg", mode: "right" },   // mode "right" keeps the photo at the right edge, like the mockup
-        { img: "images/solar-installation.jpg" },          // other photos fill the whole hero
-        { img: "images/battery-storage.jpg" },             // add as many as you like
-        { img: "images/solar-maintenance.jpg" }
+        { img: "images/battery-storage.jpg", pos: "center 62%" },     // pos = which part of the photo stays in view
+        { img: "images/solar-maintenance.jpg", pos: "center 32%" },   // add as many as you like
+        { img: "images/solar-installation.jpg", pos: "center 28%" }
     ];
     var wrap = document.getElementById("hero-slides"), dots = document.getElementById("hero-dots"), idx = 0, timer;
     if (wrap) {
-        wrap.innerHTML = HERO_SLIDES.map(function (s) { return '<div style="background-image:url(\'' + s.img + '\');' + (s.mode === "right" ? 'left:auto;width:auto;aspect-ratio:554/287;background-size:100% 100%;background-position:right center' : 'background-size:cover;background-position:center') + '"' + (s.mode === "right" ? ' class="r"' : '') + '></div>'; }).join("");
+        wrap.innerHTML = HERO_SLIDES.map(function (s) { return '<div style="background-image:url(\'' + s.img + '\');' + (s.mode === "right" ? 'left:auto;width:auto;aspect-ratio:554/287;background-size:100% 100%;background-position:right center' : 'background-size:cover;background-position:' + (s.pos || 'center')) + '"' + (s.mode === "right" ? ' class="r"' : '') + '></div>'; }).join("");
         dots.innerHTML = HERO_SLIDES.map(function (s, i) { return '<button type="button" class="dt" data-i="' + i + '" aria-label="Show slide ' + (i + 1) + '"></button>'; }).join("");
         var show = function (n) {
             idx = (n + HERO_SLIDES.length) % HERO_SLIDES.length;
@@ -36,6 +35,11 @@
     var phone = typeof WHATSAPP_NUMBER !== "undefined" ? WHATSAPP_NUMBER : "254729608222";
     var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
     var icon = function (id) { return '<svg class="i" aria-hidden="true"><use href="#' + id + '"/></svg>'; };
+    function specs(p) {
+        var lines = String(p.specs || "").split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+        if (!lines.length) return "";
+        return '<details class="pspecs"><summary>Full specifications</summary><ul>' + lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join("") + '</ul></details>';
+    }
     function draw() {
         tabs.innerHTML = CATS.map(function (c) { return '<button type="button" class="ptab' + (c[0] === active ? " on" : "") + '" aria-pressed="' + (c[0] === active) + '" data-c="' + c[0] + '">' + icon(c[2]) + c[1] + '</button>'; }).join("");
         var list = (SITE_DATA.products || []).filter(function (p) { return active === "all" || p.category === active; });
@@ -48,7 +52,7 @@
             var price = typeof p.price === "number" ? "KES " + p.price.toLocaleString("en-KE") : "Price on request";
             var msg = "Hello Harmonix Energy Solutions, I would like to enquire about: " + p.name;
             return '<article class="pcard"><div class="pimg">' + (p.image ? '<img src="' + esc(p.image) + '" alt="' + esc(p.name) + '" data-icon="' + esc(cat[2]) + '" loading="lazy">' : icon(cat[2])) + '</div><h3>' + esc(p.name) + '</h3><ul>' +
-                feats.slice(0, 3).map(function (f) { return '<li>' + icon("i-check") + esc(f) + '</li>'; }).join("") + '</ul><div class="pprice">' + price +
+                feats.slice(0, 3).map(function (f) { return '<li>' + icon("i-check") + esc(f) + '</li>'; }).join("") + '</ul>' + specs(p) + '<div class="pprice">' + price +
                 '</div><a class="penq" target="_blank" rel="noopener noreferrer" href="https://wa.me/' + phone + '?text=' + encodeURIComponent(msg) + '">' + icon("i-chat") + 'Enquire Now</a></article>';
         }).join("");
     }
