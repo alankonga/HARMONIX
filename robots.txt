@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://alankonga.github.io/harmonix-energy/sitemap.xml
+Sitemap: https://alankonga.github.io/harmonixenergy/sitemap.xml

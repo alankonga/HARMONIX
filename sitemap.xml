@@ -1,48 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://alankonga.github.io/harmonix-energy/</loc>
+    <loc>https://alankonga.github.io/harmonixenergy/</loc>
     <lastmod>2026-12-14</lastmod>
-    <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://alankonga.github.io/harmonix-energy/solutions.html</loc>
+    <loc>https://alankonga.github.io/harmonixenergy/services.html</loc>
     <lastmod>2026-12-14</lastmod>
-    <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://alankonga.github.io/harmonix-energy/solar.html</loc>
+    <loc>https://alankonga.github.io/harmonixenergy/products.html</loc>
     <lastmod>2026-12-14</lastmod>
-    <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://alankonga.github.io/harmonix-energy/battery-storage.html</loc>
+    <loc>https://alankonga.github.io/harmonixenergy/tools.html</loc>
     <lastmod>2026-12-14</lastmod>
-    <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://alankonga.github.io/harmonix-energy/electrical.html</loc>
+    <loc>https://alankonga.github.io/harmonixenergy/proposal.html</loc>
     <lastmod>2026-12-14</lastmod>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://alankonga.github.io/harmonix-energy/commercial-industrial.html</loc>
-    <lastmod>2026-12-14</lastmod>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://alankonga.github.io/harmonix-energy/maintenance.html</loc>
-    <lastmod>2026-12-14</lastmod>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://alankonga.github.io/harmonix-energy/assessment.html</loc>
-    <lastmod>2026-12-14</lastmod>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://alankonga.github.io/harmonix-energy/cable-calculator.html</loc>
-    <lastmod>2026-12-14</lastmod>
-    <priority>0.8</priority>
   </url>
 </urlset>
