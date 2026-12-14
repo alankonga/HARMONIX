@@ -9,23 +9,26 @@
 
     const STORAGE_KEY = "harmonix-admin-draft";
 
-    const UNITS = {
-        panel: { label: "Power rating (W)" },
-        inverter: { label: "Power rating (kW)" },
-        battery: { label: "Capacity (kWh)" },
-        controller: { label: "Current rating (A)" },
-        protection: { label: "Current rating (A)" },
-        accessory: { label: "Size or rating (number)" }
-    };
+    const UNITS = {};
+    const CATEGORY_NAMES = {};
+    const OPTIONAL_RATING = {};
+    PRODUCT_CATEGORIES.forEach(function (c) {
+        UNITS[c.id] = { label: c.ratingLabel };
+        CATEGORY_NAMES[c.id] = c.label;
+        OPTIONAL_RATING[c.id] = c.optional;
+    });
 
-    const CATEGORY_NAMES = {
-        panel: "Solar panels",
-        inverter: "Inverters",
-        battery: "Batteries",
-        controller: "Charge controllers",
-        protection: "Protection",
-        accessory: "Accessories"
-    };
+    // Fill the category list from categories.js.
+    (function fillCategoryOptions() {
+        const select = document.querySelector("#e-category");
+        select.textContent = "";
+        PRODUCT_CATEGORIES.forEach(function (c) {
+            const option = document.createElement("option");
+            option.value = c.id;
+            option.textContent = c.label;
+            select.appendChild(option);
+        });
+    })();
 
     function $(selector) {
         return document.querySelector(selector);
@@ -39,7 +42,10 @@
         const source = data || {};
         return {
             projects: Array.isArray(source.projects) ? source.projects : [],
-            products: Array.isArray(source.products) ? source.products : [],
+            products: Array.isArray(source.products) ? source.products.map(function (item) {
+                item.category = canonCategory(item);
+                return item;
+            }) : [],
             packages: Array.isArray(source.packages) ? source.packages : []
         };
     }
@@ -197,7 +203,7 @@
 
     // Protection and accessories do not need a rating; the other categories do.
     function ratingIsOptional(category) {
-        return category === "protection" || category === "accessory";
+        return Boolean(OPTIONAL_RATING[category]);
     }
 
     function updateRatingLabel() {
@@ -284,8 +290,9 @@
             select.appendChild(none);
         }
 
+        const wanted = Array.isArray(category) ? category : [category];
         state.products
-            .filter(function (item) { return item.category === category; })
+            .filter(function (item) { return wanted.indexOf(canonCategory(item)) >= 0; })
             .forEach(function (item) {
                 const option = document.createElement("option");
                 option.value = item.id;
@@ -301,7 +308,7 @@
     function renderSelects() {
         fillSelect($("#k-panel"), "panel", false);
         fillSelect($("#k-inverter"), "inverter", false);
-        fillSelect($("#k-battery"), "battery", true);
+        fillSelect($("#k-battery"), ["battery", "lithium"], true);
         fillSelect($("#k-controller"), "controller", true);
     }
 
@@ -430,7 +437,7 @@
         }
         state.products.forEach(function (item, index) {
             productList.appendChild(listItem(
-                CATEGORY_NAMES[item.category] + ": " + item.name + " (" + formatPrice(item.price) + ")",
+                (CATEGORY_NAMES[item.category] || item.category) + ": " + item.name + " (" + formatPrice(item.price) + ")",
                 function () { editProduct(index); },
                 function () {
                     const used = state.packages.filter(function (pkg) {

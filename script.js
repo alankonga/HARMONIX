@@ -748,3 +748,48 @@ if (!quoteForm || !formStatus) {
 document.querySelectorAll('.soc a[href*="YOUR-"]').forEach(function (link) {
     link.style.display = "none";
 });
+
+/* ==========================================================
+   Menu dropdowns (Services, Products): open on click
+   ========================================================== */
+
+(function () {
+    var groups = document.querySelectorAll(".nav-dd");
+    if (!groups.length) { return; }
+
+    function closeAll(except) {
+        groups.forEach(function (group) {
+            if (group === except) { return; }
+            group.querySelector(".nav-dd-btn").setAttribute("aria-expanded", "false");
+            group.querySelector(".nav-dd-panel").hidden = true;
+        });
+    }
+
+    groups.forEach(function (group) {
+        var button = group.querySelector(".nav-dd-btn");
+        var panel = group.querySelector(".nav-dd-panel");
+
+        button.addEventListener("click", function () {
+            var willOpen = button.getAttribute("aria-expanded") !== "true";
+            closeAll(group);
+            button.setAttribute("aria-expanded", String(willOpen));
+            panel.hidden = !willOpen;
+        });
+
+        // Choosing a link closes the panel.
+        panel.addEventListener("click", function (event) {
+            if (event.target.closest("a")) { closeAll(); }
+        });
+    });
+
+    // Click outside, or press Escape, to close.
+    document.addEventListener("click", function (event) {
+        if (!event.target.closest(".nav-dd")) { closeAll(); }
+    });
+    document.addEventListener("keydown", function (event) {
+        if (event.key !== "Escape") { return; }
+        var open = document.querySelector('.nav-dd-btn[aria-expanded="true"]');
+        closeAll();
+        if (open) { open.focus(); }
+    });
+})();

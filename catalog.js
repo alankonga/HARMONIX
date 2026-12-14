@@ -16,14 +16,12 @@
     const products = Array.isArray(data.products) ? data.products : [];
     const packages = Array.isArray(data.packages) ? data.packages : [];
 
-    const CATEGORIES = [
-        { key: "panel", label: "Solar panels", unit: "W" },
-        { key: "inverter", label: "Inverters", unit: "kW" },
-        { key: "battery", label: "Batteries", unit: "kWh" },
-        { key: "controller", label: "Charge controllers", unit: "A" },
-        { key: "protection", label: "Protection", unit: "A" },
-        { key: "accessory", label: "Accessories", unit: "" }
-    ];
+    const CATEGORIES = (typeof PRODUCT_CATEGORIES !== "undefined" ? PRODUCT_CATEGORIES : []).map(function (c) {
+        return { key: c.id, label: c.label, unit: c.unit };
+    });
+    const catOf = function (item) {
+        return typeof canonCategory === "function" ? canonCategory(item) : item.category;
+    };
 
     const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
                     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -299,14 +297,14 @@
         }
 
         const firstWithItems = CATEGORIES.find(function (cat) {
-            return products.some(function (item) { return item.category === cat.key; });
+            return products.some(function (item) { return catOf(item) === cat.key; });
         });
         let active = (firstWithItems || CATEGORIES[0]).key;
 
         function drawTable() {
             const cat = CATEGORIES.find(function (c) { return c.key === active; });
             const items = products.filter(function (item) {
-                return item.category === active;
+                return catOf(item) === active;
             });
 
             body.textContent = "";
@@ -338,7 +336,9 @@
             });
         }
 
-        CATEGORIES.forEach(function (cat) {
+        CATEGORIES.filter(function (cat) {
+            return products.some(function (item) { return catOf(item) === cat.key; });
+        }).forEach(function (cat) {
             const button = make("button", "tab-button", cat.label);
             button.type = "button";
             button.dataset.key = cat.key;
