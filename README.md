@@ -46,3 +46,7 @@ Copy everything in this folder to the root of your repository, commit and push. 
 
 ## Search engines
 `sitemap.xml`, `robots.txt` and `404.html` are included. The website address is set in the page heads, `sitemap.xml` and `robots.txt` (search for `alankonga.github.io/harmonixenergy`). Change it there if your address is different, then submit `sitemap.xml` in Google Search Console.
+
+## Service pages and quote form
+Each service has its own page (`solar-pv.html`, `commercial-industrial-solar.html`, `battery-storage.html`, `solar-borehole-pumping.html`, `heat-pumps.html`, `electrical-installations.html`, `cctv-installation.html`, `electric-fencing.html`, `solar-street-lighting.html`, `maintenance.html`).
+`quote.html` asks the questions that matter for each service and sends the answers on WhatsApp or email. To change the questions, edit the lists in `assets/js/quote.js`.
