@@ -141,3 +141,14 @@ table.t{width:100%;border-collapse:collapse;font-size:.85rem}table.t th,table.t 
   .tool{box-shadow:none;border:0}.tool-body{display:block}.tool-out{background:#fff;border:0}
 }
 .card h3 a{color:inherit;text-decoration:none}.card h3 a:hover{text-decoration:underline}
+
+/* Large screens: scale the whole layout up so it fills big displays (4K, 85-inch TVs and wider).
+   Everything is sized in rem, so changing the root size scales the entire site.
+   Above 1920 px wide the size grows with the screen, limited by the window height so ultrawide screens stay sensible. */
+@media (min-width:120rem){
+  html{font-size:max(1rem,min(calc(1rem + (100vw - 120rem)*.0083333),calc(1rem + (100vh - 67.5rem)*.0148148)))}
+}
+/* Ultrawide screens (21:9 and wider): let the content use more of the width */
+@media (min-width:120rem) and (min-aspect-ratio:21/9){
+  :root{--maxw:100rem}
+}
