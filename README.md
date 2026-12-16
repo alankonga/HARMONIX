@@ -9,6 +9,7 @@ A fast, mobile-first, multi-page static website for GitHub Pages. No build step.
 | `services.html` | PV, water heating and other technical services |
 | `products.html` | Product catalogue with search, filters, sorting and an enquiry list (WhatsApp or email) |
 | `tools.html` | Appliance load calculator and solar savings estimator, plus sizing-sheet requests |
+| `calculators.html` | Engineering calculators: cable size and voltage drop, battery, solar pump, water heating, generator and solar street light. Assumptions are shown on the page. Edit defaults in `assets/js/calculators.js` |
 | `proposal.html` | Proposal builder: live preview, print or save as PDF |
 
 ## What changed from version 1
