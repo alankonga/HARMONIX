@@ -142,13 +142,28 @@ table.t{width:100%;border-collapse:collapse;font-size:.85rem}table.t th,table.t 
 }
 .card h3 a{color:inherit;text-decoration:none}.card h3 a:hover{text-decoration:underline}
 
-/* Any screen size: the whole layout scales in proportion.
+/* Any screen size: the whole layout scales in proportion above 1920 px wide.
    Everything is sized in rem, so setting the root size scales the entire site.
-   Above 1920 px wide the page grows with the screen without limit (4K, 8K, giant wall displays).
-   Below 360 px wide it shrinks to fit (very small phones, watches). Between 360 and 1920 px it is unchanged. */
+   The page grows with the screen without limit (4K, 8K, giant wall displays).
+   Below 1920 px it is unchanged, and it never shrinks the text, so browser zoom and pinch zoom work fully. */
 @media (min-width:120rem){
   html{font-size:calc(100vw / 120)}
 }
-@media (max-width:22.5rem){
-  html{font-size:max(6px,calc(100vw / 22.5))}
+
+/* Very narrow windows (this happens at high browser zoom): never let content run off the screen.
+   These rules do nothing at normal sizes. */
+fieldset{min-width:0}
+a,li,p,h1,h2,h3,h4,label,summary,td,th{overflow-wrap:break-word}
+.topbar a,.footer a,.contact-card a,.link{overflow-wrap:anywhere}
+.topbar .container>*{min-width:0}
+@media (max-width:20rem){
+  .btn{white-space:normal;text-align:center}
+  .brand span{min-width:0;overflow-wrap:anywhere}
+  .filter-btn{white-space:normal;text-align:left}
+  .field{min-width:0;max-width:100%}
+  .eyebrow,.w,.kicker{white-space:normal;overflow-wrap:anywhere}
+  .brand{min-width:0;max-width:100%}
+  .brand span{white-space:normal}
+  .check-list li,.reveal,h1,h2,h3,p,.btn{overflow-wrap:anywhere}
+  .btn{max-width:100%}
 }
