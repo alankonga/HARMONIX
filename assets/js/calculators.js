@@ -213,7 +213,7 @@
     var saved = window.hxStore ? window.hxStore.get("calc_" + key, {}) : {}, vals = {};
     c.fields.forEach(function (f) { vals[f.k] = saved[f.k] != null ? saved[f.k] : f.v; });
     var sec = document.createElement("div"); sec.className = "tool"; sec.id = "tool-" + key;
-    sec.innerHTML = '<div class="tool-head" id="' + key + '"><span class="kicker">' + c.kicker + "</span><h2 style=\"font-size:1.6rem\">" + c.title + "</h2><p>" + c.intro + "</p></div>" +
+    sec.innerHTML = '<div class="tool-head" id="' + key + '"><span class="kicker">' + c.kicker + "</span><h2 style=\"font-size:calc(1.6rem*var(--tz,1))\">" + c.title + "</h2><p>" + c.intro + "</p></div>" +
       '<div class="tool-body"><div class="tool-in"><div class="form-grid">' + c.fields.map(function (f) { return field(c, f, vals); }).join("") + "</div>" +
       '<details style="margin-top:1rem"><summary style="cursor:pointer;font-weight:700">Assumptions and limits</summary><ul class="hint" style="margin:.5rem 0 0 1.1rem">' + c.assumptions.map(function (a) { return "<li>" + a + "</li>"; }).join("") + "</ul></details></div>" +
       '<div class="tool-out"><div id="' + key + '-out"></div><div class="btn-row" style="margin-top:1rem"><button class="btn btn-green btn-sm" type="button" data-act="wa">Send to Harmonix</button><button class="btn btn-ghost btn-sm" type="button" data-act="copy">Copy summary</button></div></div></div>';

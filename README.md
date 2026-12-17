@@ -50,3 +50,6 @@ Copy everything in this folder to the root of your repository, commit and push. 
 ## Service pages and quote form
 Each service has its own page (`solar-pv.html`, `commercial-industrial-solar.html`, `battery-storage.html`, `solar-borehole-pumping.html`, `heat-pumps.html`, `electrical-installations.html`, `cctv-installation.html`, `electric-fencing.html`, `solar-street-lighting.html`, `maintenance.html`).
 `quote.html` asks the questions that matter for each service and sends the answers on WhatsApp or email. To change the questions, edit the lists in `assets/js/quote.js`.
+
+## Text size control
+Every page has a small "Aa" button at the bottom left. It makes only the text bigger or smaller (backgrounds, spacing and page width stay the same) and remembers the choice. Browsers stop text at 10,000 px, so the control stops at the largest size the browser can show. To make text bigger or smaller by default, change `--tz` at the top of `assets/css/style.css`.

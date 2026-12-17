@@ -56,7 +56,7 @@
     var vd = new Date(d.date); vd.setDate(vd.getDate() + d.valid);
     return '<div class="doc-head"><div><span class="brand"><span class="brand-mark"><svg class="i"><use href="#i-bolt"/></svg></span><span>HARMONIX<small>ENERGY SOLUTIONS</small></span></span></div><div class="doc-meta"><strong>' + esc(label) + '</strong><br>No. ' + esc(d.num) + '<br>Date: ' + fdate(d.date) + '<br>Valid until: ' + fdate(vd) + '</div></div>';
   }
-  function foot() { return '<p style="margin-top:1.4rem;font-size:.72rem;color:#586A82;border-top:1px solid #DDE6F0;padding-top:.6rem">' + esc(H.company) + ' &middot; ' + esc(H.phoneDisplay) + ' &middot; ' + esc(H.email) + ' &middot; ' + esc(H.location) + '</p>'; }
+  function foot() { return '<p style="margin-top:1.4rem;font-size:calc(.72rem*var(--tz,1));color:#586A82;border-top:1px solid #DDE6F0;padding-top:.6rem">' + esc(H.company) + ' &middot; ' + esc(H.phoneDisplay) + ' &middot; ' + esc(H.email) + ' &middot; ' + esc(H.location) + '</p>'; }
   function data() {
     var g = function (id) { return $(id).value.trim(); }, dt = new Date($("pp-date").value || Date.now());
     var t = TYPES[g("pp-type")] || TYPES.pv;
