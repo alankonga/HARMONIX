@@ -52,7 +52,7 @@ Each service has its own page (`solar-pv.html`, `commercial-industrial-solar.htm
 `quote.html` asks the questions that matter for each service and sends the answers on WhatsApp or email. To change the questions, edit the lists in `assets/js/quote.js`.
 
 ## Text size control
-Every page has a small "Aa" button at the bottom left. It makes only the text bigger or smaller (backgrounds, spacing and page width stay the same) and remembers the choice. Browsers stop text at 10,000 px, so the control stops at the largest size the browser can show. To make text bigger or smaller by default, change `--tz` at the top of `assets/css/style.css`.
+Every page has a small "Aa" button at the bottom left. It makes only the text bigger or smaller (backgrounds, spacing and page width stay the same), remembers the choice, and accepts any percentage from 1% up to the biggest size the browser can show. Browsers stop text at 10,000 px, so the control stops at the largest size the browser can show. To make text bigger or smaller by default, change `--tz` at the top of `assets/css/style.css`.
 
-## Big screens
-Up to 1600 px wide the content area is 76rem wide. From 1600 px it widens smoothly until it fills about 96% of the screen width (1920 px and above, including 4K, 8K and 85-inch TVs), and everything scales up with the screen. To change this, edit the `--maxw` rule near the end of `assets/css/style.css`.
+## Big screens and zoom
+The content area always fills the screen width (minus a small side margin) at every screen size and browser zoom, and above 1920 px everything scales up with the screen (4K, 8K, 85-inch TVs). To limit the width, change `--maxw` near the end of `assets/css/style.css`.

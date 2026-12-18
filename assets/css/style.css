@@ -203,8 +203,10 @@ html.hx-big .brand{flex:0 1 auto;min-width:0;max-width:100%}
 html.hx-big .brand>span{min-width:0}
 html.hx-big input,html.hx-big select,html.hx-big textarea{min-width:0;max-width:100%;width:100%;box-sizing:border-box}
 
-/* Big screens: the content area grows with the screen so the site fills it, instead of sitting in the middle.
-   It is 76rem wide up to 1600 px, then widens smoothly until it uses about 96% of the screen width (1920 px and above). */
-@media (min-width:100rem){
-  :root{--maxw:calc(76rem + (100vw - 100rem) * 1.96)}
-}
+/* The content area always fills the screen width (minus a small side margin), at every screen size and browser zoom.
+   Text lines stay a comfortable length because paragraphs have their own maximum width. */
+:root{--maxw:100vw}
+#tz-custom-row{display:block;margin-top:.7rem;font-weight:700}
+#tz-custom-row span{display:flex;gap:.4rem;margin-top:.3rem}
+#tz-custom{flex:1;min-width:0;height:2.4rem;padding:0 .6rem;border-radius:.6rem;border:1px solid var(--line,#d6dee9);background:var(--card,#fff);color:inherit;font:inherit}
+#tz-go{height:2.4rem;padding:0 .9rem;border-radius:.6rem;border:1px solid var(--green,#0B7F52);background:var(--green,#0B7F52);color:#fff;font-weight:800;cursor:pointer}
