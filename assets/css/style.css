@@ -202,3 +202,9 @@ html.hx-big :where(a,button,span,li,p,label,summary,td,th,h1,h2,h3,h4,small,stro
 html.hx-big .brand{flex:0 1 auto;min-width:0;max-width:100%}
 html.hx-big .brand>span{min-width:0}
 html.hx-big input,html.hx-big select,html.hx-big textarea{min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+
+/* Big screens: the content area grows with the screen so the site fills it, instead of sitting in the middle.
+   It is 76rem wide up to 1600 px, then widens smoothly until it uses about 96% of the screen width (1920 px and above). */
+@media (min-width:100rem){
+  :root{--maxw:calc(76rem + (100vw - 100rem) * 1.96)}
+}
