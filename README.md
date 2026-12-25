@@ -51,8 +51,10 @@ Copy everything in this folder to the root of your repository, commit and push. 
 Each service has its own page (`solar-pv.html`, `commercial-industrial-solar.html`, `battery-storage.html`, `solar-borehole-pumping.html`, `heat-pumps.html`, `electrical-installations.html`, `cctv-installation.html`, `electric-fencing.html`, `solar-street-lighting.html`, `maintenance.html`).
 `quote.html` asks the questions that matter for each service and sends the answers on WhatsApp or email. To change the questions, edit the lists in `assets/js/quote.js`.
 
-## Text size control
-Every page has a small "Aa" button at the bottom left. It makes only the text bigger or smaller (backgrounds, spacing and page width stay the same), remembers the choice, and accepts any percentage from 1% up to the biggest size the browser can show. Browsers stop text at 10,000 px, so the control stops at the largest size the browser can show. To make text bigger or smaller by default, change `--tz` at the top of `assets/css/style.css`.
 
-## Big screens and zoom
-The content area always fills the screen width (minus a small side margin) at every screen size and browser zoom, and above 1920 px everything scales up with the screen (4K, 8K, 85-inch TVs). To limit the width, change `--maxw` near the end of `assets/css/style.css`.
+## Screen size and zoom
+The site uses the browser's own zoom (Ctrl and + or -, or pinch on a phone), from the smallest to the largest level. The content area always fills the screen width minus a small side margin, so at any zoom and on any screen, from phones to 85-inch TVs, the page fills the window. To limit the width, change `--maxw` near the end of `assets/css/style.css`.
+
+## Load calculator and Excel export
+The appliance load calculator (`tools.html`) uses the same method and settings as the Harmonix "Solar load assessment" Excel template, so the website and the spreadsheet always agree. The method is in `assets/js/loadmodel.js`.
+**Export to Excel** fills your template with the client's details, the appliance list, the settings, and the results. The title of every sheet includes the client's name, and every sheet has the Harmonix name and contact details as a footer. The template is embedded in `assets/js/xlsx-template.js` (a copy of the file is in `assets/templates/`). If you change the template, the embedded copy has to be regenerated.
