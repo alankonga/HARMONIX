@@ -18,21 +18,13 @@ A fast, mobile-first, multi-page static website for GitHub Pages. No build step.
 - **Clearer wording.** Benefit-led headlines, plain language, Kenya-specific answers (KPLC, outages, WhatsApp).
 - **Load calculator:** one-tap appliance presets, editable quantities and hours, motor start-up surge, battery type and depth, system voltage, cloudy-day buffer, growth margin, array space, charge-controller current, biggest energy users, saved between visits.
 - **Savings estimator:** works from a bill (KES) or units (kWh), shows monthly and yearly savings, roof-fit check, battery for backup hours, payback (if you enter a quote), and a comparison of 50 / 70 / 90 / 100% solar share.
-- **Proposal builder:** a real tool. Import the calculator design, build the bill of quantities, set VAT, terms and warranty, and print a clean 3-page A4 proposal. A free one-page sample is available; the full version is unlocked with a code.
+- **Proposal builder:** free to use. Import the calculator design, build the bill of quantities, set VAT, terms and warranty, edit the wording directly in the preview, and download the proposal as a Word file (.docx) or a PDF.
 - **Text appears as you scroll.** Headlines rise in word by word, and sections, cards and steps fade in as they come into view. Nothing is hidden if scripts fail, and visitors who prefer reduced motion see everything at once. Edit the list in `assets/js/main.js` (`SEL`) to choose what animates.
 - Calculators and proposals can be sent to you on WhatsApp, copied, or printed.
 
 ## Settings you should edit
-Everything lives in `assets/js/config.js`: phone, email, default tariff, default sun hours, proposal price, M-Pesa note and unlock codes.
+Everything lives in `assets/js/config.js`: phone, email, default tariff, default sun hours.
 
-### Selling full proposals (KES 100)
-The free sample is always available. The full proposal is unlocked by a code:
-1. Customer pays KES 100 by M-Pesa (put your Till/Paybill text in `paymentNote`).
-2. They send you the M-Pesa message on WhatsApp.
-3. You reply with a code.
-
-Codes are stored as SHA-256 fingerprints. To add one: open any page, press F12, type `hxHash("MYCODE-001").then(console.log)`, and copy the result into `unlockHashes`. Codes are not case sensitive. **The public demo code was removed. Add your own codes (see above).**
-This is a light gate for a low-priced item. Anyone technical can bypass it, because a static website cannot verify payments. For automatic M-Pesa verification you would need a small server (Daraja API).
 
 ## Before you publish
 - Replace the Unsplash stock photos (they load from the internet) with your own project photos. Put them in `assets/img/` and update the `src` attributes. Photos are labelled "illustrative" on the homepage.
@@ -56,5 +48,6 @@ Each service has its own page (`solar-pv.html`, `commercial-industrial-solar.htm
 The site uses the browser's own zoom (Ctrl and + or -, or pinch on a phone), from the smallest to the largest level. The content area always fills the screen width minus a small side margin, so at any zoom and on any screen, from phones to 85-inch TVs, the page fills the window. To limit the width, change `--maxw` near the end of `assets/css/style.css`.
 
 ## Load calculator and Excel export
-The appliance load calculator (`tools.html`) uses the same method and settings as the Harmonix "Solar load assessment" Excel template, so the website and the spreadsheet always agree. The method is in `assets/js/loadmodel.js`.
-**Export to Excel** fills your template with the client's details, the appliance list, the settings, and the results. The title of every sheet includes the client's name, and every sheet has the Harmonix name and contact details as a footer. The template is embedded in `assets/js/xlsx-template.js` (a copy of the file is in `assets/templates/`). If you change the template, the embedded copy has to be regenerated.
+The appliance load calculator (`tools.html`) follows the method of the Harmonix "Solar load assessment" Excel template (used as a guide). The method is in `assets/js/loadmodel.js`. Motor start-up surge is optional: it is hidden until "Include motor start-up surge" is ticked.
+**Export to Excel** (`assets/js/xlsx.js`) writes a workbook with only the loads that were selected: Client Details, Summary (with a chart), Load Schedule, Settings and Design Notes. The customer's name is in every sheet title, every sheet has the Harmonix contact details as a footer, and the Summary shows only the recommended inverter size, not a list of sizes.
+**Reset everything and start again** clears the appliances, the customer details and the settings.

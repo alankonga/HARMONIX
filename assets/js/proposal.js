@@ -1,7 +1,7 @@
-/* Proposal builder: fill the form, preview the document live, print or save as PDF. */
+/* Proposal builder: fill the form, preview the document live, edit the wording, then download it as Word or PDF. */
 (function () {
   "use strict";
-  var H = window.HX, P = H.proposal, $ = function (id) { return document.getElementById(id); };
+  var H = window.HX, $ = function (id) { return document.getElementById(id); };
   var docs = $("pp-docs"); if (!docs) return;
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var nl = function (s) { return esc(s).replace(/\n/g, "<br>"); };
@@ -20,10 +20,9 @@
   };
   var DEF = { "pp-type": "pv", "pp-sys": "hybrid", "pp-vat": 0, "pp-valid": 30, "pp-pay": "50% deposit on acceptance, 40% on delivery of equipment to site and 10% on commissioning and handover.", "pp-deliv": "Typically 2 to 4 weeks from the deposit, depending on equipment availability and site readiness.", "pp-warr": "Equipment carries the manufacturer's warranty. Installation workmanship is warranted for [12] months from commissioning.", "pp-excl": "Structural or roof repairs, civil and building works, utility (KPLC) application and connection fees unless listed, and changes requested after approval.", "pp-by": "Harmonix Energy Solutions", "pp-date": new Date().toISOString().slice(0, 10), "pp-num": "HX-" + new Date().toISOString().slice(2, 10).replace(/-/g, "") + "-001" };
   var FIELDS = ["pp-cname", "pp-corg", "pp-cphone", "pp-cemail", "pp-csite", "pp-title", "pp-type", "pp-notes", "pp-sys", "pp-kwp", "pp-panels", "pp-pw", "pp-inv", "pp-batt", "pp-vat", "pp-valid", "pp-pay", "pp-deliv", "pp-warr", "pp-excl", "pp-by", "pp-num", "pp-date"];
-  var saved = window.hxStore.get("proposal", {}), lines = saved.lines || [], mode = "sample";
+  var saved = window.hxStore.get("proposal", {}), lines = saved.lines || [];
   FIELDS.forEach(function (id) { var v = saved[id] != null ? saved[id] : DEF[id]; if (v != null) $(id).value = v; $(id).addEventListener("input", function () { persist(); render(); }); });
   function persist() { var o = { lines: lines }; FIELDS.forEach(function (id) { o[id] = $(id).value; }); window.hxStore.set("proposal", o); }
-  var unlocked = !P.gate || window.hxStore.get("unlocked", false);
 
   /* line items */
   function drawLines() {
@@ -80,34 +79,43 @@
     return '<table><thead><tr><th>#</th><th>Description</th><th class="num">Qty</th><th class="num">Unit (KES)</th><th class="num">Amount (KES)</th></tr></thead><tbody>' + L.map(function (l, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(l.d || "Item") + '</td><td class="num">' + n2(l.q) + '</td><td class="num">' + (l.p ? n2(l.p) : "-") + '</td><td class="num">' + (l.p ? n2(l.q * l.p) : "-") + '</td></tr>'; }).join("") + (limit && lines.length > limit ? '<tr><td></td><td colspan="4" style="color:#586A82">+ ' + (lines.length - limit) + ' more line(s) in the full proposal</td></tr>' : "") + '</tbody><tfoot><tr><td colspan="4" class="num">Subtotal</td><td class="num">' + n2(T.sub) + '</td></tr>' + (T.vr ? '<tr><td colspan="4" class="num">VAT (' + T.vr + '%)</td><td class="num">' + n2(T.vat) + '</td></tr>' : "") + '<tr><td colspan="4" class="num">Total (KES)</td><td class="num">' + n2(T.total) + '</td></tr></tfoot></table>';
   }
   function build() {
-    var d = data(), wm = mode === "sample" ? "SAMPLE" : unlocked ? "" : "PREVIEW", w = wm ? ' data-wm="' + wm + '"' : "", out = "";
-    if (mode === "sample") {
-      out = '<article class="doc"' + w + '>' + head(d, "Proposal (sample)") + '<h1>' + esc(d.title) + '</h1><p style="color:#586A82">Prepared for <strong>' + esc(d.cname) + '</strong>' + (d.corg ? ", " + esc(d.corg) : "") + ' &middot; ' + esc(d.csite) + '</p><h2>Summary</h2><p>' + summary(d) + '</p>' + (sysTable(d) ? '<h2>System overview</h2>' + sysTable(d) : "") + '<h2>Investment</h2>' + boq(d, 5) + '<p style="margin-top:.8rem"><em>This one-page sample shows the layout. The full proposal adds the scope of work, complete bill of quantities, payment terms, warranty and an acceptance page.</em></p>' + foot() + '</article>';
-    } else {
-      var scope = '<ul>' + d.type[1].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>';
-      out = '<article class="doc"' + w + '>' + head(d, "Proposal") + '<h1>' + esc(d.title) + '</h1><p style="color:#586A82">Prepared for <strong>' + esc(d.cname) + '</strong>' + (d.corg ? ", " + esc(d.corg) : "") + '<br>' + esc(d.csite) + (d.cphone ? " &middot; " + esc(d.cphone) : "") + (d.cemail ? " &middot; " + esc(d.cemail) : "") + '<br>Prepared by ' + esc(d.by) + '</p><h2>1. Executive summary</h2><p>' + summary(d) + '</p>' + (sysTable(d) ? '<h2>2. Proposed system</h2>' + sysTable(d) : '') + '<h2>3. Scope of work</h2>' + scope + (d.notes ? '<p><strong>Additional notes:</strong><br>' + nl(d.notes) + '</p>' : "") + foot() + '</article>' +
-        '<article class="doc"' + w + '>' + head(d, "Proposal") + '<h2>4. Bill of quantities and investment</h2>' + boq(d) + '<h2>5. Delivery and timeline</h2><p>' + nl(d.deliv) + '</p><p class="hint" style="color:#586A82">System sizing is based on the information supplied and will be confirmed after a site survey.</p>' + foot() + '</article>' +
-        '<article class="doc"' + w + '>' + head(d, "Proposal") + '<h2>6. Commercial terms</h2><p><strong>Validity:</strong> this proposal is valid for ' + d.valid + ' days from the date above.</p><p><strong>Payment:</strong> ' + nl(d.pay) + '</p><p><strong>Warranty:</strong> ' + nl(d.warr) + '</p><p><strong>Exclusions:</strong> ' + nl(d.excl) + '</p><h2>7. Acceptance</h2><p>To accept, sign below and return a copy with the deposit. We will then schedule the site survey and delivery.</p><div class="sign"><div>For ' + esc(H.company) + '<br>Name / Signature / Date</div><div>For ' + esc(d.cname) + '<br>Name / Signature / Date</div></div>' + foot() + '</article>';
-    }
-    return out;
+    var d = data();
+    var scope = '<ul>' + d.type[1].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>';
+    return '<article class="doc">' + head(d, "Proposal") + '<h1>' + esc(d.title) + '</h1><p style="color:#586A82">Prepared for <strong>' + esc(d.cname) + '</strong>' + (d.corg ? ", " + esc(d.corg) : "") + '<br>' + esc(d.csite) + (d.cphone ? " &middot; " + esc(d.cphone) : "") + (d.cemail ? " &middot; " + esc(d.cemail) : "") + '<br>Prepared by ' + esc(d.by) + '</p><h2>1. Executive summary</h2><p>' + summary(d) + '</p>' + (sysTable(d) ? '<h2>2. Proposed system</h2>' + sysTable(d) : '') + '<h2>3. Scope of work</h2>' + scope + (d.notes ? '<p><strong>Additional notes:</strong><br>' + nl(d.notes) + '</p>' : "") + foot() + '</article>' +
+      '<article class="doc">' + head(d, "Proposal") + '<h2>4. Bill of quantities and investment</h2>' + boq(d) + '<h2>5. Delivery and timeline</h2><p>' + nl(d.deliv) + '</p><p class="hint" style="color:#586A82">System sizing is based on the information supplied and will be confirmed after a site survey.</p>' + foot() + '</article>' +
+      '<article class="doc">' + head(d, "Proposal") + '<h2>6. Commercial terms</h2><p><strong>Validity:</strong> this proposal is valid for ' + d.valid + ' days from the date above.</p><p><strong>Payment:</strong> ' + nl(d.pay) + '</p><p><strong>Warranty:</strong> ' + nl(d.warr) + '</p><p><strong>Exclusions:</strong> ' + nl(d.excl) + '</p><h2>7. Acceptance</h2><p>To accept, sign below and return a copy with the deposit. We will then schedule the site survey and delivery.</p><div class="sign"><div>For ' + esc(H.company) + '<br>Name / Signature / Date</div><div>For ' + esc(d.cname) + '<br>Name / Signature / Date</div></div>' + foot() + '</article>';
   }
+
+  /* The wording can be edited directly in the preview. Edits are kept (also after a refresh) until "Refresh from the form". */
+  var DOCKEY = "proposal_doc", edited = false;
+  function editable() { docs.querySelectorAll(".doc").forEach(function (a) { a.setAttribute("contenteditable", "true"); a.setAttribute("spellcheck", "true"); }); }
   function render() {
-    docs.innerHTML = build();
-    var gated = mode === "full" && !unlocked;
-    $("pp-lock").classList.toggle("hidden", !gated); $("pp-print").disabled = gated; $("pp-print").style.opacity = gated ? .5 : 1;
-    document.querySelectorAll("[data-pm]").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.pm === mode); });
+    if (edited) { $("pp-edited").hidden = false; return; }
+    docs.innerHTML = build(); editable(); $("pp-edited").hidden = true;
   }
-  document.querySelectorAll("[data-pm]").forEach(function (b) { b.addEventListener("click", function () { mode = b.dataset.pm; render(); }); });
-  $("pp-print").addEventListener("click", function () { window.print(); });
+  var savedDoc = window.hxStore.get(DOCKEY, null);
+  if (savedDoc && savedDoc.html) { docs.innerHTML = savedDoc.html; edited = true; editable(); $("pp-edited").hidden = false; }
+  docs.addEventListener("input", function () { edited = true; window.hxStore.set(DOCKEY, { html: docs.innerHTML }); $("pp-edited").hidden = false; });
+  docs.addEventListener("paste", function (e) { e.preventDefault(); var t = (e.clipboardData || window.clipboardData).getData("text/plain"); document.execCommand("insertText", false, t); });
+  $("pp-refresh").addEventListener("click", function () {
+    if (!confirm("Replace the document with a fresh one built from the form? Your edits to the wording will be lost.")) return;
+    edited = false; window.hxStore.set(DOCKEY, {}); render();
+  });
+
+  var slug = function (t) { return String(t || "").replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, ""); };
+  $("pp-word").addEventListener("click", function () {
+    var d = data(), arts = docs.querySelectorAll("article.doc"); if (!arts.length || !window.hxDocx) return;
+    var bytes = window.hxDocx.build(arts, { company: H.company, phone: H.phoneDisplay, email: H.email, location: H.location, title: d.title + " for " + d.cname });
+    window.hxDocx.download("Harmonix-Proposal-" + (slug(d.cname) || "Client") + "-" + (slug(d.num) || "001") + ".docx", bytes);
+  });
+  $("pp-print").addEventListener("click", function () {
+    var d = data(), old = document.title; document.title = "Harmonix Proposal - " + (slug(d.cname) || "Client");
+    var back = function () { document.title = old; window.removeEventListener("afterprint", back); }; window.addEventListener("afterprint", back);
+    window.print();
+  });
   $("pp-wa").addEventListener("click", function () {
     var d = data(), T = totals(); window.openWA(["Hello Harmonix Energy, I would like a quotation.", "Client: " + d.cname + (d.corg ? " (" + d.corg + ")" : ""), "Phone: " + d.cphone, "Site: " + d.csite, "Project: " + d.title, d.kwp ? "Design: " + n2(d.kwp) + " kWp, " + d.panels + " x " + d.pw + " W, inverter " + d.inv + " kW, battery " + d.batt + " kWh" : "", T.total ? "Budget lines total: " + money(T.total) : ""].filter(Boolean).join("\n"));
   });
-  $("pp-reqcode").addEventListener("click", function () { window.openWA("Hello Harmonix Energy, I would like to buy a full proposal (KES " + P.priceKES + "). Please send the payment details and my unlock code."); });
-  $("pp-paynote").textContent = /\[add/i.test(P.paymentNote || "") ? "To buy the full proposal, message us on WhatsApp and we will send the payment details and your unlock code." : P.paymentNote;
-  $("pp-unlock").addEventListener("click", function () {
-    var m = $("pp-unlock-msg"), c = $("pp-code").value; if (!c.trim()) { m.textContent = "Enter your unlock code."; return; }
-    window.hxHash(c).then(function (h) { if (P.unlockHashes.indexOf(h) > -1) { unlocked = true; window.hxStore.set("unlocked", true); m.textContent = ""; render(); } else m.textContent = "That code was not recognised. Check it or request a new one on WhatsApp."; });
-  });
-  $("pp-reset").addEventListener("click", function () { if (!confirm("Clear the form and start again?")) return; window.hxStore.set("proposal", {}); location.reload(); });
+  $("pp-reset").addEventListener("click", function () { if (!confirm("Clear the form and start again?")) return; window.hxStore.set("proposal", {}); window.hxStore.set(DOCKEY, {}); location.reload(); });
   drawLines(); render();
 })();

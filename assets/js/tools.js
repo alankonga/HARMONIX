@@ -38,7 +38,10 @@
     });
     $("lc-presets").innerHTML = CHIPS.map(function (n, i) { return '<button type="button" class="chip" data-p="' + i + '">+ ' + esc(n) + '</button>'; }).join("");
     $("lc-more").innerHTML = '<option value="">More appliances...</option>' + CATALOG.filter(function (c) { return CHIPS.indexOf(c[0]) < 0; }).map(function (c) { return '<option value="' + esc(c[0]) + '">' + esc(c[0]) + " (" + c[1] + " W)</option>"; }).join("");
-    function fillSettings() { SET.forEach(function (p) { $(p[1]).value = p[2] ? Math.round(st[p[0]] * 10000) / 100 : st[p[0]]; }); }
+    function fillSettings() { SET.forEach(function (p) { $(p[1]).value = p[2] ? Math.round(st[p[0]] * 10000) / 100 : st[p[0]]; }); $("lc-usesurge").checked = !!st.useSurge; surgeUI(); }
+    // Motor start-up surge is optional: its field, column and results only appear when it is switched on.
+    function surgeUI() { var on = !!st.useSurge; $("lc-surge-wrap").hidden = !on; $("lc-surge-hint").hidden = !on; $("lc-th-surge").hidden = !on; }
+    $("lc-usesurge").addEventListener("change", function () { st.useSurge = this.checked; surgeUI(); save(); draw(); calc(); });
     SET.forEach(function (p) {
       $(p[1]).addEventListener("input", function () {
         var v = parseFloat(this.value); if (p[2]) v = v / 100;
@@ -47,7 +50,14 @@
       });
     });
     fillSettings();
-    $("lc-defaults").addEventListener("click", function () { Object.assign(st, DEF); fillSettings(); save(); calc(); });
+    // Wipes everything: appliances, customer details, settings and results.
+    $("lc-defaults").addEventListener("click", function () {
+      if (!confirm("Clear everything (appliances, customer details and settings) and start again?")) return;
+      items.length = 0; Object.keys(cust).forEach(function (k) { delete cust[k]; }); Object.assign(st, DEF);
+      ["lc-cust", "lc-site", "lc-phone", "lc-email", "lc-quote", "lc-by", "lc-notes"].forEach(function (id) { $(id).value = ""; });
+      $("lc-form").reset(); $("lc-qty").value = 1; $("lc-day").value = 2; $("lc-night").value = 2; $("lc-surge").value = 1; $("lc-backed").checked = true; $("lc-more").value = "";
+      fillSettings(); save(); draw(); calc();
+    });
 
     var add = function (name, w, qty, d, n, surge, preset, backed) {
       var ex = items.filter(function (i) { return i.name.toLowerCase() === name.toLowerCase() && (preset || i.w === w); })[0];
@@ -65,11 +75,11 @@
     });
     var whOf = function (a) { return a.backed === false ? 0 : a.w * a.qty * (a.day + a.night); };
     function draw() {
-      if (!items.length) { lcEl.innerHTML = '<tr><td colspan="9" class="hint" style="padding:1.2rem;text-align:center">No appliances yet. Tap a quick-add button above or enter your own.</td></tr>'; return; }
+      if (!items.length) { lcEl.innerHTML = '<tr><td colspan="8" class="hint" style="padding:1.2rem;text-align:center">No appliances yet. Tap a quick-add button above or enter your own.</td></tr>'; return; }
       lcEl.innerHTML = items.map(function (a, i) {
         var num = function (k, min, max, step, lab) { return '<td data-l="' + lab + '"><input type="number" min="' + min + '"' + (max ? ' max="' + max + '"' : "") + ' step="' + step + '" value="' + a[k] + '" data-k="' + k + '" aria-label="' + lab + ' for ' + esc(a.name) + '"></td>'; };
         return '<tr data-i="' + i + '"><td data-l="Appliance"><strong>' + esc(a.name) + '</strong>' + (a.status === "Estimated" ? ' <span class="tag" data-est title="Typical value: change it to the label on your appliance">typical</span>' : '') + '</td>' +
-          num("w", 1, 0, "any", "Watts (W)") + num("qty", 1, 0, "1", "Qty") + num("day", 0, 24, "0.5", "Day hours") + num("night", 0, 24, "0.5", "Night hours") + num("surge", 1, 10, "0.5", "Surge factor") +
+          num("w", 1, 0, "any", "Watts (W)") + num("qty", 1, 0, "1", "Qty") + num("day", 0, 24, "0.5", "Day hours") + num("night", 0, 24, "0.5", "Night hours") + (st.useSurge ? num("surge", 1, 10, "0.5", "Surge factor") : "") +
           '<td data-l="Solar-backed"><input type="checkbox" data-k="backed"' + (a.backed === false ? "" : " checked") + ' aria-label="Solar-backed: ' + esc(a.name) + '" title="Untick if this appliance stays on the grid"></td>' +
           '<td class="num" data-l="Wh per day" data-wh>' + Math.round(whOf(a)).toLocaleString() + '</td>' +
           '<td data-l=""><button type="button" class="link" data-rm aria-label="Remove ' + esc(a.name) + '" title="Remove">&times;</button></td></tr>';
@@ -98,12 +108,12 @@
       var top = items.map(function (a) { return { n: a.name, wh: whOf(a) }; }).sort(function (x, y) { return y.wh - x.wh; }).slice(0, 3);
       var est = R.checks.estimated, pct = function (x) { return Math.round(x * 1000) / 10; };
       last = { kind: "load", dailyKwh: tot, peakKw: R.runK, pvKwp: R.arrayK, panels: R.panels, panelW: st.panel, inverterKw: inv, batteryKwh: R.battK, batteryV: st.volt, systemType: R.battK > 0 ? "hybrid" : "grid-tied", date: new Date().toISOString() };
-      last.summary = ["Load calculator summary (Harmonix Energy)", "Daily energy: " + f1(tot) + " kWh (day " + f1(R.dayK) + ", night " + f1(R.nightK) + "), " + f1(R.totGrowK) + " kWh with " + pct(st.growth) + "% growth", "Connected load: " + f1(R.connK) + " kW; running peak " + f1(R.runK) + " kW; surge peak " + f1(R.surgeK) + " kW; inverter " + invTxt,
+      last.summary = ["Load calculator summary (Harmonix Energy)", "Daily energy: " + f1(tot) + " kWh (day " + f1(R.dayK) + ", night " + f1(R.nightK) + "), " + f1(R.totGrowK) + " kWh with " + pct(st.growth) + "% growth", "Connected load: " + f1(R.connK) + " kW; running peak " + f1(R.runK) + " kW" + (st.useSurge ? "; surge peak " + f1(R.surgeK) + " kW" : "") + "; inverter " + invTxt,
         "Solar array: " + f1(R.arrayK) + " kWp = " + R.panels + " x " + st.panel + " W panels (about " + R.carport + " m2)", "Battery: " + R.modules + " x " + st.module + " kWh = " + f2(R.battK) + " kWh at " + st.volt + " V (" + Math.round(R.battAh) + " Ah)", "Charge controller: about " + R.mppt + " A MPPT (if not built into the inverter)",
         "Appliances: " + items.map(function (a) { return a.qty + " x " + a.name + " " + a.w + "W"; }).join(", ")].join("\n");
       out.innerHTML = '<div class="kpis"><div class="kpi hl"><small>Solar array</small><strong>' + f1(R.arrayK) + ' kWp</strong></div><div class="kpi"><small>Panels (' + st.panel + ' W)</small><strong>' + R.panels + '</strong></div><div class="kpi"><small>Battery installed</small><strong>' + f1(R.battK) + ' kWh</strong></div><div class="kpi"><small>Inverter</small><strong>' + invTxt + '</strong></div></div>' +
         '<h3 style="font-size:1rem">Energy use per day</h3><div class="bars"><div class="bar"><span>Daytime</span><div class="bar-track"><i style="width:' + (R.dayK / mx * 100) + '%"></i></div><b>' + f2(R.dayK) + ' kWh</b></div><div class="bar"><span>Night</span><div class="bar-track"><i class="n" style="width:' + (R.nightK / mx * 100) + '%"></i></div><b>' + f2(R.nightK) + ' kWh</b></div></div>' +
-        '<table class="mini"><tr><th>Item</th><th>Result</th></tr><tr><td>Total energy per day</td><td><strong>' + f1(tot) + ' kWh</strong> (+' + pct(st.growth) + '% growth = ' + f1(R.totGrowK) + ' kWh)</td></tr><tr><td>Connected solar-backed load</td><td>' + f1(R.connK) + ' kW</td></tr><tr><td>Running peak (' + pct(st.simul) + '% on together)</td><td>' + f1(R.runK) + ' kW</td></tr><tr><td>Surge peak (motor starting)</td><td>' + f1(R.surgeK) + ' kW</td></tr><tr><td>Panel area</td><td>about ' + R.carport + ' m&sup2;</td></tr>' +
+        '<table class="mini"><tr><th>Item</th><th>Result</th></tr><tr><td>Total energy per day</td><td><strong>' + f1(tot) + ' kWh</strong> (+' + pct(st.growth) + '% growth = ' + f1(R.totGrowK) + ' kWh)</td></tr><tr><td>Connected solar-backed load</td><td>' + f1(R.connK) + ' kW</td></tr><tr><td>Running peak (' + pct(st.simul) + '% on together)</td><td>' + f1(R.runK) + ' kW</td></tr>' + (st.useSurge ? '<tr><td>Surge peak (motor starting)</td><td>' + f1(R.surgeK) + ' kW</td></tr>' : '') + '<tr><td>Panel area</td><td>about ' + R.carport + ' m&sup2;</td></tr>' +
         '<tr><td>Battery</td><td>' + R.modules + ' &times; ' + st.module + ' kWh modules = ' + f2(R.battK) + ' kWh (' + Math.round(R.battAh) + ' Ah at ' + st.volt + ' V)</td></tr><tr><td>MPPT charge controller</td><td>about ' + R.mppt + ' A at ' + st.volt + ' V</td></tr></table>' +
         '<p class="hint"><strong>Biggest users:</strong> ' + top.map(function (t) { return esc(t.n) + ' (' + Math.round(t.wh / whTot * 100) + '%)'; }).join(", ") + '. Reducing these cuts the system size the most.</p>' +
         (est ? '<p class="hint">' + est + ' appliance' + (est > 1 ? "s use" : " uses") + ' typical values. Replace them with the figures on your appliance labels for a more accurate size.</p>' : '') +
