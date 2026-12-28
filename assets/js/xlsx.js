@@ -90,7 +90,8 @@
     function head(rows, title, sub, width) { rows.push({ h: 34, cells: [cellN(title + who, S.title, { span: width })] }); rows.push({ h: 20, cells: [cellN(sub, S.sub, { span: width })] }); rows.push({ h: 8, cells: [] }); }
 
     /* the loads that were selected: only these go into the file */
-    var items = d.items.map(function (a) { return { name: a.name, w: a.w, qty: a.qty, day: a.day, night: a.night, backed: a.backed !== false, surge: a.surge || 1 }; });
+    var all = d.items.map(function (a) { return { name: a.name, w: a.w, qty: a.qty, day: a.day, night: a.night, backed: a.backed !== false, surge: a.surge || 1 }; });
+    var items = all.filter(function (a) { return a.backed; }), offGrid = all.filter(function (a) { return !a.backed; });   // loads left on the grid are not part of the sizing, so they are only named in a note
     var useSurge = !!s.useSurge, R = L.compute(items, s), n = items.length;
     var dateStr = d.date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
@@ -155,7 +156,7 @@
     if (useSurge) tot.push(cellN("", S.totLabel));
     if (n) ls.push({ h: 22, cells: tot });
     ls.push({ h: 8, cells: [] });
-    ["Instant showers and ovens are normally left off solar-backed loads: untick \"Solar-backed\" (set it to No) for any load that stays on the grid.", "Watts and hours are estimates unless taken from the appliance label: replace them with nameplate ratings and actual use."].concat(useSurge ? ["Surge factors (fridge 3, freezer 3, pump 3, washing machine 2) are assumptions: confirm them with the supplier."] : []).forEach(function (t) { ls.push({ h: 26, cells: [cellN(t, S.note, { span: width })] }); });
+    (offGrid.length ? ["Not included in this sizing (left on the grid): " + offGrid.map(function (a) { return a.qty + " x " + a.name + " (" + a.w + " W)"; }).join(", ") + "."] : []).concat(["Set \"Solar-backed\" to No for any load that stays on the grid, such as an instant shower or oven.", "Watts and hours are estimates unless taken from the appliance label: replace them with nameplate ratings and actual use."]).concat(useSurge ? ["Surge factors (fridge 3, freezer 3, pump 3, washing machine 2) are assumptions: confirm them with the supplier."] : []).forEach(function (t) { ls.push({ h: 26, cells: [cellN(t, S.note, { span: width })] }); });
     band(ls, width);
     var vals = [{ xml: '<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="G' + r1 + ":G" + Math.max(rN, r1) + '"><formula1>"Yes,No"</formula1></dataValidation>' },
       { xml: '<dataValidation type="decimal" operator="greaterThanOrEqual" allowBlank="1" showErrorMessage="1" error="Enter a number of 0 or more." sqref="C' + r1 + ":F" + Math.max(rN, r1) + '"><formula1>0</formula1></dataValidation>' }];

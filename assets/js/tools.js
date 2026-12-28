@@ -28,10 +28,13 @@
     var byName = {}; CATALOG.forEach(function (c) { byName[c[0]] = c; });
     var SET = [["sun", "lc-sun", false], ["panel", "lc-panel", false], ["area", "lc-area", false], ["pr", "lc-pr", true], ["module", "lc-module", false], ["volt", "lc-volt", false], ["dod", "lc-dod", true], ["eff", "lc-eff", true], ["days", "lc-days", false], ["growth", "lc-growth", true], ["simul", "lc-simul", true], ["invM", "lc-invm", true], ["mpptM", "lc-mpptm", true]];
     var ZERO_OK = { growth: 1, invM: 1, mpptM: 1 };
-    var saved = window.hxStore.get("load2", null), old = saved ? null : window.hxStore.get("load", null);
-    var S = saved || { items: ((old && old.items) || []).map(function (a) { return { name: a.name, w: a.w, qty: a.qty, day: a.day, night: a.night, backed: true, surge: a.motor ? 3 : 1, status: "Estimated" }; }), s: {}, c: (old && old.c) || {} };
+    // The appliance list and customer details live only in this browser tab: a refresh keeps them, a new visit starts empty.
+    // Only the system settings are remembered on the device.
+    var SESSION = "hx_load_session", ss = null;
+    try { ss = JSON.parse(sessionStorage.getItem(SESSION) || "null"); } catch (e) { ss = null; }
+    var S = ss || { items: [], s: window.hxStore.get("load_settings", {}), c: {} };
     var items = S.items, st = Object.assign({}, DEF, S.s), cust = S.c || {}, last = null;
-    var save = function () { window.hxStore.set("load2", { items: items, s: st, c: cust }); };
+    var save = function () { try { sessionStorage.setItem(SESSION, JSON.stringify({ items: items, s: st, c: cust })); } catch (e) { /* ignore */ } window.hxStore.set("load_settings", st); };
 
     [["lc-cust", "name"], ["lc-site", "site"], ["lc-phone", "phone"], ["lc-email", "email"], ["lc-quote", "quote"], ["lc-by", "by"], ["lc-notes", "notes"]].forEach(function (p) {
       var el = $(p[0]); el.value = cust[p[1]] || ""; el.addEventListener("input", function () { cust[p[1]] = el.value; save(); });
@@ -65,7 +68,8 @@
       save(); draw(); calc();
     };
     $("lc-presets").addEventListener("click", function (e) { var b = e.target.closest("[data-p]"); if (!b) return; var c = byName[CHIPS[+b.dataset.p]]; add(c[0], c[1], 1, c[2], c[3], c[4], true); });
-    $("lc-more").addEventListener("change", function () { var c = byName[this.value]; if (c) add(c[0], c[1], 1, c[2], c[3], c[4], true); this.value = ""; });
+    // Choosing from the list adds nothing until "Add" is pressed, so browsing the list with the keyboard or scrolling never adds an appliance by accident.
+    $("lc-more-add").addEventListener("click", function () { var sel = $("lc-more"), c = byName[sel.value]; if (c) { add(c[0], c[1], 1, c[2], c[3], c[4], true); sel.value = ""; } });
     $("lc-form").addEventListener("submit", function (e) {
       e.preventDefault();
       var n = $("lc-name").value.trim(), w = parseFloat($("lc-w").value);
@@ -105,7 +109,7 @@
       if (!R.hasLoad) { last = null; out.innerHTML = '<div class="out-empty"><strong>No solar-backed load yet</strong><br>Tick "Solar" for at least one appliance to see the system size.</div>'; toggleBtns(true); return; }
       var mx = Math.max(R.dayK, R.nightK, 0.001), tot = R.totK, whTot = R.M || 1;
       var inv = R.inverter !== null ? R.inverter : Math.ceil(R.runK * (1 + st.invM)), invTxt = R.inverter !== null ? R.inverter + " kW" : "over " + L.SIZES[L.SIZES.length - 1] + " kW";
-      var top = items.map(function (a) { return { n: a.name, wh: whOf(a) }; }).sort(function (x, y) { return y.wh - x.wh; }).slice(0, 3);
+      var top = items.map(function (a) { return { n: a.name, wh: whOf(a) }; }).filter(function (t) { return t.wh > 0; }).sort(function (x, y) { return y.wh - x.wh; }).slice(0, 3);
       var est = R.checks.estimated, pct = function (x) { return Math.round(x * 1000) / 10; };
       last = { kind: "load", dailyKwh: tot, peakKw: R.runK, pvKwp: R.arrayK, panels: R.panels, panelW: st.panel, inverterKw: inv, batteryKwh: R.battK, batteryV: st.volt, systemType: R.battK > 0 ? "hybrid" : "grid-tied", date: new Date().toISOString() };
       last.summary = ["Load calculator summary (Harmonix Energy)", "Daily energy: " + f1(tot) + " kWh (day " + f1(R.dayK) + ", night " + f1(R.nightK) + "), " + f1(R.totGrowK) + " kWh with " + pct(st.growth) + "% growth", "Connected load: " + f1(R.connK) + " kW; running peak " + f1(R.runK) + " kW" + (st.useSurge ? "; surge peak " + f1(R.surgeK) + " kW" : "") + "; inverter " + invTxt,
