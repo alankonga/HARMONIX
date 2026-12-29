@@ -125,6 +125,7 @@
       toggleBtns(false);
     }
     function toggleBtns(dis) { ["lc-save", "lc-wa", "lc-copy", "lc-print", "lc-xlsx"].forEach(function (id) { $(id).disabled = dis; $(id).style.opacity = dis ? .5 : 1; }); }
+    $("lc-xlsx").parentNode.insertAdjacentHTML("afterend", '<p class="hint" style="margin:.6rem 0 0;font-size:.75rem">Excel export version 3 (only the appliances you add are exported)</p>');
     $("lc-save").addEventListener("click", function () { if (!last) return; window.hxStore.set("design", last); this.textContent = "Saved for your proposal"; var b = this; setTimeout(function () { b.textContent = "Use in a proposal"; }, 2000); });
     $("lc-wa").addEventListener("click", function () { if (last) window.openWA(last.summary + "\n\nPlease prepare a quotation for this."); });
     $("lc-copy").addEventListener("click", function () { if (last) copy(last.summary, this); });
@@ -132,7 +133,12 @@
 
     /* Export: fills the Harmonix "Solar load assessment" Excel template (client details, load schedule, summary, settings, notes). */
     $("lc-xlsx").addEventListener("click", function () {
-      if (!last || !window.hxXlsx) return;
+      if (!last) return;
+      // Safety check: stops an old copy of the export files from quietly producing the old spreadsheet.
+      if (!window.hxXlsx || window.hxXlsx.version !== "3" || window.hxXlsx.loadWorkbook.length !== 1) {
+        alert("The Excel export files on this website are out of date, so the export was stopped.\n\nUpload every file from the latest update (including assets/js/xlsx.js and assets/js/zip.js), delete assets/js/xlsx-template.js if it is there, wait a minute, then refresh this page with Ctrl+F5.");
+        return;
+      }
       var name = (cust.name || "").trim();
       if (!name) {
         name = (window.prompt("Customer name for the title of the spreadsheet:", "") || "").trim();
@@ -142,7 +148,7 @@
       var bytes = window.hxXlsx.loadWorkbook({ client: { name: name, phone: cust.phone, email: cust.email, site: cust.site, quote: cust.quote, by: cust.by, notes: cust.notes }, date: now, items: items, settings: st,
         company: { name: H.company, phone: H.phoneDisplay, email: H.email, location: H.location, tagline: "Solar \u2022 Electrical \u2022 Security solutions across Kenya" } });
       var slug = name.replace(/[^a-z0-9]+/gi, "-").replace(/^-+|-+$/g, "") || "Customer";
-      window.hxXlsx.download("Harmonix-Solar-Load-Assessment-" + slug + "-" + now.toISOString().slice(0, 10) + ".xlsx", bytes);
+      window.hxXlsx.download("Harmonix-Load-Schedule-" + slug + "-" + now.toISOString().slice(0, 10) + ".xlsx", bytes);
     });
     draw(); calc();
   }

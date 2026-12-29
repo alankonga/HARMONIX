@@ -209,5 +209,5 @@
     files.push({ name: "xl/styles.xml", data: st.xml() });
     return zip(files);
   }
-  window.hxXlsx = { loadWorkbook: loadWorkbook, download: download };
+  window.hxXlsx = { version: "3", loadWorkbook: loadWorkbook, download: download };
 })();
